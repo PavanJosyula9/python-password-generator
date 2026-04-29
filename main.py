@@ -20,30 +20,45 @@ def generate_password(length = 12,
     Returns:
         str: Generated password
     '''
+    if not isinstance(length, int):
+        raise TypeError('Length must be a valid integer')
+    
     if length <= 0:
         raise ValueError('Length must be greater than 0')
     
-    char_pool: str = ''
+    pools: list[str] = []
 
     if use_lower:
-        char_pool += string.ascii_lowercase
+        pools.append(string.ascii_lowercase)
     if use_upper:
-        char_pool += string.ascii_uppercase
+        pools.append(string.ascii_uppercase)
     if use_digits:
-        char_pool += string.digits
+        pools.append(string.digits)
     if use_symbols:
-        char_pool += string.punctuation
+        pools.append(string.punctuation)
 
-    if not char_pool:
+    if not pools:
         raise ValueError('At least one character set must be selected')
     
-    password: str = ''.join(secrets.choice(char_pool) for _ in range(length))
+    if length < len(pools):
+        raise ValueError('Length too short for selected character sets')
+    
+    password_chars: list[str] = [secrets.choice(pool) for pool in pools]
+
+    combined_pool: str = ''.join(pools)
+
+    remaining_length = length - len(password_chars)
+    password_chars += [secrets.choice(combined_pool) for _ in range(remaining_length)]
+
+    secrets.SystemRandom().shuffle(password_chars)
+
+    password = ''.join(password_chars)
     return password
     
 def main() -> None:
     try:
         password: str = generate_password()
-    except ValueError as e:
+    except (ValueError, TypeError) as e:
         print(e)
     else:
         print(f"Generated password: {password}")
